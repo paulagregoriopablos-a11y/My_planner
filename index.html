@@ -1,0 +1,1657 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Planner Diario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-parchment: #F8F5F0;
+      --card-bg: #FFFFFF;
+      --border-hairline: #EAE4DC;
+      --burgundy: #5D1B2C;
+      --burgundy-hover: #6F2236;
+      --blush: #F4E7E8;
+      --sage: #5F7A5A;
+      --sage-bg: #EFF3E8;
+      --amber: #B89448;
+      --amber-bg: #FBF4E4;
+      --slate-blue: #5A7D9A;
+      --gear-bg: #C6D5DF;
+      --text-primary: #27221F;
+      --text-secondary: #7B726B;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-parchment);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+
+    .planner-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      box-shadow: 0 2px 8px rgba(93, 27, 44, 0.04), 0 1px 3px rgba(39, 34, 31, 0.03);
+    }
+
+    .accent-burgundy {
+      border-left: 4px solid var(--burgundy);
+    }
+    .accent-sage {
+      border-left: 4px solid var(--sage);
+    }
+    .accent-amber {
+      border-left: 4px solid var(--amber);
+    }
+
+    .btn-burgundy {
+      background: var(--burgundy);
+      color: #FFFFFF;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-burgundy:hover {
+      background: var(--burgundy-hover);
+    }
+    .btn-burgundy:active {
+      transform: scale(0.97);
+    }
+
+    .custom-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 1.75px solid #C8BFB5;
+      background: #FFFFFF;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .custom-check:checked {
+      background: var(--sage);
+      border-color: var(--sage);
+    }
+    .custom-check:checked::before {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid #FFFFFF;
+      border-bottom: 2px solid #FFFFFF;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+
+    .toast-msg {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+    }
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast-msg bg-[#27221F] text-[#F7F4EF] text-xs font-medium px-4 py-2 rounded-full shadow-lg"></div>
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-[#F8F5F0]/95 backdrop-blur-md border-b border-[#EAE4DC]">
+    <div class="max-w-xl mx-auto px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="font-serif-editorial text-[24px] font-semibold text-[#27221F] leading-tight tracking-tight">
+            Mi Planner Diario
+          </h1>
+          <p id="header-date" class="text-xs text-[#7B726B] mt-0.5">Jueves, 31 de Diciembre</p>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Circular Completion Ring -->
+          <div class="relative w-12 h-12 flex items-center justify-center">
+            <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="19" fill="none" stroke="#EAE4DC" stroke-width="4" />
+              <circle id="header-ring" cx="24" cy="24" r="19" fill="none" stroke="#5D1B2C" stroke-width="4"
+                stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="57.3" />
+            </svg>
+            <span id="header-pct" class="absolute text-[11px] font-bold text-[#5D1B2C]">52%</span>
+          </div>
+
+          <!-- Settings Gear Button -->
+          <button id="open-settings-btn" type="button" aria-label="Ajustes e Historial"
+            class="w-10 h-10 rounded-full bg-[#C6D5DF] text-[#263B4A] flex items-center justify-center hover:bg-[#B6C8D4] active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented View Toggle -->
+      <div class="mt-3 grid grid-cols-2 gap-1 p-1 rounded-full bg-[#ECE6DE] border border-[#E2DAD0]">
+        <button id="mode-full" type="button"
+          class="py-1.5 text-xs font-semibold rounded-full bg-white text-[#27221F] shadow-sm transition">
+          Día completo
+        </button>
+        <button id="mode-min" type="button"
+          class="py-1.5 text-xs font-semibold rounded-full text-[#7B726B] transition">
+          Versión mínima
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="app-content" class="max-w-xl mx-auto px-4 pt-3.5 space-y-3.5"></main>
+
+  <!-- Floating Burgundy (+) Action Button -->
+  <button id="fab-dump" type="button" aria-label="Vuelco mental rápido"
+    class="fixed bottom-24 right-5 sm:right-[calc(50%-265px)] z-40 w-14 h-14 rounded-full btn-burgundy shadow-xl flex items-center justify-center text-white text-2xl font-normal">
+    +
+  </button>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#F8F5F0]/95 backdrop-blur-md border-t border-[#EAE4DC]">
+    <div class="max-w-xl mx-auto grid grid-cols-4 px-1.5 py-1.5">
+      <button data-tab="hoy" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#5D1B2C] font-semibold text-[11px] gap-0.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span>Hoy</span>
+      </button>
+
+      <button data-tab="semana" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#7B726B] text-[11px] gap-0.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>Semana</span>
+      </button>
+
+      <button data-tab="casa" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#7B726B] text-[11px] gap-0.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span class="leading-tight text-center">Casa y<br/>proyectos</span>
+      </button>
+
+      <button data-tab="estadisticas" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#7B726B] text-[11px] gap-0.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span>Estadísticas</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Bottom Sheet Modal: Vuelco mental rápido -->
+  <div id="dump-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="w-full max-w-md bg-[#F8F5F0] rounded-t-3xl sm:rounded-3xl border border-[#EAE4DC] p-5 shadow-2xl space-y-4">
+      <div class="w-10 h-1 rounded-full bg-[#D5CDC3] mx-auto sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <h2 class="font-serif-editorial text-lg font-semibold text-[#27221F]">Vuelco mental rápido</h2>
+        <button id="close-dump-btn" type="button" class="w-9 h-9 rounded-full bg-white border border-[#EAE4DC] text-[#7B726B] flex items-center justify-center">✕</button>
+      </div>
+      <input id="dump-input" type="text" placeholder="¿Qué tienes en la cabeza?"
+        class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DAD0] text-sm focus:outline-none focus:border-[#5D1B2C]" />
+      <div>
+        <label class="text-[11px] font-semibold uppercase tracking-wider text-[#7B726B]">Categoría</label>
+        <select id="dump-category"
+          class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DAD0] text-sm font-medium text-[#27221F] focus:outline-none focus:border-[#5D1B2C]">
+          <option value="Pendiente">Pendiente</option>
+          <option value="Compra">Compra</option>
+          <option value="Chapuza">Chapuza</option>
+          <option value="Proyecto">Proyecto</option>
+          <option value="Temática">Temática</option>
+        </select>
+      </div>
+      <button id="save-dump-btn" type="button" class="w-full py-3 rounded-2xl btn-burgundy text-sm font-semibold">
+        Guardar en Casa y Proyectos
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet / Drawer Modal: Ajustes e Historial -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="w-full max-w-lg max-h-[88vh] flex flex-col bg-[#F8F5F0] rounded-t-3xl sm:rounded-3xl border border-[#EAE4DC] shadow-2xl overflow-hidden">
+      <div class="px-5 pt-4 pb-3 bg-white border-b border-[#EAE4DC]">
+        <div class="w-10 h-1 rounded-full bg-[#D5CDC3] mx-auto mb-3 sm:hidden"></div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-serif-editorial text-xl font-semibold text-[#27221F]">Ajustes e Historial</h2>
+          <button id="close-settings-btn" type="button" class="w-9 h-9 rounded-full bg-[#F8F5F0] border border-[#EAE4DC] text-[#7B726B] flex items-center justify-center">✕</button>
+        </div>
+        <div class="grid grid-cols-4 gap-1 p-1 rounded-full bg-[#ECE6DE]">
+          <button data-stab="metas" class="stab py-1.5 text-xs font-semibold rounded-full bg-white text-[#27221F] shadow-sm">Metas</button>
+          <button data-stab="analisis" class="stab py-1.5 text-xs font-semibold rounded-full text-[#7B726B]">Análisis</button>
+          <button data-stab="reflexiones" class="stab py-1.5 text-xs font-semibold rounded-full text-[#7B726B]">Reflexiones</button>
+          <button data-stab="semanas" class="stab py-1.5 text-xs font-semibold rounded-full text-[#7B726B]">Semanas</button>
+        </div>
+      </div>
+      <div id="settings-body" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+    </div>
+  </div>
+
+  <input id="import-json-input" type="file" accept="application/json" class="hidden" />
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'mi_planner_diario_exact_v1';
+
+      const DAILY_QUOTES = [
+        '“Cada vaso de agua y cada paso suman bienestar real.”',
+        '“La constancia suave vence a la prisa; hoy basta con avanzar.”',
+        '“Cuidar tu cuerpo y tu mente también es construir tu año.”',
+        '“Pequeños cierres diarios liberan espacio para lo importante.”',
+        '“No hace falta hacerlo perfecto para que cuente.”'
+      ];
+
+      const DEFAULT_STATE = {
+        activeTab: 'hoy',
+        minimalMode: false,
+        settingsTab: 'metas',
+        dateLabel: 'Jueves, 31 de Diciembre',
+        goals: {
+          steps: 10000,
+          waterMl: 2000,
+          sportSessions: 5,
+          cycleAvg: 28,
+          periodAvg: 5
+        },
+        mood: {
+          value: 'Bien',
+          note: 'Enfocada y con calma.'
+        },
+        steps: 6250,
+        stepsEditing: false,
+        waterMl: 1250,
+        health: [
+          { id: 'h1', group: 'MAÑANA', label: 'Lavar cara con agua fría y skincare mañana', done: true },
+          { id: 'h2', group: 'MAÑANA', label: 'Estiramientos matutinos', done: true },
+          { id: 'h3', group: 'MAÑANA', label: 'Suplementos mañana', done: true },
+          { id: 'h4', group: 'TARDE', label: 'Fruta diaria', done: false },
+          { id: 'h5', group: 'NOCHE', label: 'Suplementos noche', done: false },
+          { id: 'h6', group: 'NOCHE', label: 'Skincare noche', done: false }
+        ],
+        mind: [
+          { id: 'm1', label: 'Inglés diario (hablado / vocabulario)', done: true },
+          { id: 'm2', label: 'Aprender tema quincenal', done: false },
+          { id: 'm3', label: 'Sudoku o crucigrama en papel', done: false }
+        ],
+        sportChips: [
+          { id: 's1', label: 'Entrenamiento funcional 1', done: true },
+          { id: 's2', label: 'Entrenamiento funcional 2', done: false },
+          { id: 's3', label: 'Correr', done: false },
+          { id: 's4', label: 'Mantenimiento en casa 1', done: false },
+          { id: 's5', label: 'Mantenimiento en casa 2', done: false }
+        ],
+        cleaningZones: [
+          { name: 'Cocina', done: true },
+          { name: 'Baño', done: true },
+          { name: 'Salón', done: false },
+          { name: 'Dormitorio', done: false },
+          { name: 'Despacho', done: false },
+          { name: 'Balcón', done: false }
+        ],
+        biweekly: [
+          { id: 'bw1', title: 'Chapuza: Retocar techo del pasillo', daysLeft: 9, done: false },
+          { id: 'bw2', title: 'Temática: Historia del arte moderno', daysLeft: 10, done: false },
+          { id: 'bw3', title: 'Tratamiento para el pelo', daysLeft: 6, done: false },
+          { id: 'bw4', title: 'Depilación láser', daysLeft: 4, done: false }
+        ],
+        weekActiveDay: 3, // J 31
+        weight: {
+          current: 58.2,
+          lastText: 'Último: 2026-12-31 (-0.4 kg vs anterior)',
+          nextAlert: 'Próximo aviso de pesaje: domingo 3 ene (en 3 días).'
+        },
+        weekDays: [
+          { key: 'L', num: 28, mood: null, icon: '·', compliance: null },
+          { key: 'M', num: 29, mood: 'Cansada', icon: '🌙', compliance: 48 },
+          { key: 'X', num: 30, mood: 'Radiante', icon: '✨', compliance: 82 },
+          { key: 'J', num: 31, mood: 'Bien', icon: '🌿', compliance: 52 },
+          { key: 'V', num: 1, mood: null, icon: '·', compliance: null },
+          { key: 'S', num: 2, mood: null, icon: '·', compliance: null },
+          { key: 'D', num: 3, mood: null, icon: '·', compliance: null }
+        ],
+        lastActiveDate: '2026-12-31',
+        dailyHistory: {
+          '2026-12-29': { date: '2026-12-29', steps: 7100, waterMl: 1500, mood: 'Cansada', sportCount: 1, healthPct: 50, mindPct: 33, compliancePct: 48 },
+          '2026-12-30': { date: '2026-12-30', steps: 10200, waterMl: 2000, mood: 'Radiante', sportCount: 2, healthPct: 100, mindPct: 67, compliancePct: 82 }
+        },
+        weeklyHistory: [
+          {
+            range: '21 Dic – 27 Dic 2026',
+            globalPct: 78,
+            stepsAvg: 8950,
+            waterAvg: 1750,
+            mood: 'Bien',
+            moodIcon: '🌿',
+            sportPct: 80,
+            cleaningPct: 83,
+            mindPct: 71,
+            weight: 58.6
+          }
+        ],
+        shopping: [
+          { id: 'sh1', text: 'Aguacate', checked: false },
+          { id: 'sh2', text: 'Leche de avena', checked: false },
+          { id: 'sh3', text: 'Fruta de temporada', checked: false }
+        ],
+        handyman: [
+          { id: 'ch1', text: 'Retocar techo del pasillo', active: true },
+          { id: 'ch2', text: 'Ajustar bisagra del armario', active: false }
+        ],
+        topics: [
+          { id: 'tp1', text: 'Historia del arte moderno', active: true },
+          { id: 'tp2', text: 'Nutrición antiinflamatoria', active: false }
+        ],
+        pending: [
+          { id: 'pd1', text: 'Revisar suscripción streaming' }
+        ],
+        book: {
+          title: 'Lectura del mes',
+          read: 85,
+          total: 320
+        },
+        projects: [
+          { id: 'pr1', title: 'Conjunto dos piezas satén', active: true, progress: 50 },
+          { id: 'pr2', title: 'Organizar archivo digital', active: false, progress: 15 }
+        ],
+        monthMap: {
+          29: 18, 30: 85, 31: 52
+        },
+        cycleMonthOffset: 0,
+        cycleMarkedDays: [1, 2, 3, 4],
+        cycleEstimatedDays: [29],
+        cycleHistory: [
+          { range: '2026-12-01 – 2026-12-04', days: 4 },
+          { range: '2026-11-19 – 2026-11-23', days: 5 }
+        ],
+        reflections: [
+          { date: '2026-12-31', mood: 'Bien', icon: '🌿', note: 'Enfocada y con calma.' },
+          { date: '2026-12-30', mood: 'Radiante', icon: '✨', note: 'Buena energía tras entrenar.' },
+          { date: '2026-12-29', mood: 'Cansada', icon: '🌙', note: 'Dormí poco anoche.' }
+        ]
+      };
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefault();
+          const parsed = JSON.parse(raw);
+          return {
+            ...cloneDefault(),
+            ...parsed,
+            goals: { ...DEFAULT_STATE.goals, ...(parsed.goals || {}) },
+            mood: { ...DEFAULT_STATE.mood, ...(parsed.mood || {}) },
+            weight: { ...DEFAULT_STATE.weight, ...(parsed.weight || {}) },
+            book: { ...DEFAULT_STATE.book, ...(parsed.book || {}) },
+            monthMap: { ...DEFAULT_STATE.monthMap, ...(parsed.monthMap || {}) },
+            dailyHistory: { ...DEFAULT_STATE.dailyHistory, ...(parsed.dailyHistory || {}) },
+            weeklyHistory: Array.isArray(parsed.weeklyHistory) && parsed.weeklyHistory.length
+              ? parsed.weeklyHistory
+              : cloneDefault().weeklyHistory
+          };
+        } catch (err) {
+          console.error(err);
+          return cloneDefault();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function copyText(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          toast('Copiado al portapapeles');
+        } catch {
+          toast('No se pudo copiar');
+        }
+      }
+
+      function getLocalDateISO(dateObj = new Date()) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function computeDailyPct() {
+        const stepRatio = Math.min(1, state.steps / Math.max(1, state.goals.steps));
+        const waterRatio = Math.min(1, state.waterMl / Math.max(1, state.goals.waterMl));
+        const healthRatio = state.health.length ? state.health.filter(h => h.done).length / state.health.length : 0;
+        const mindRatio = state.mind.length ? state.mind.filter(m => m.done).length / state.mind.length : 0;
+        return Math.round(((stepRatio + waterRatio + healthRatio + mindRatio) / 4) * 100);
+      }
+
+      function ring(pct, size = 48, stroke = 4) {
+        const clamped = Math.max(0, Math.min(100, pct));
+        const r = (size - stroke * 2) / 2;
+        const c = 2 * Math.PI * r;
+        const offset = c - (clamped / 100) * c;
+        return `
+          <div class="relative flex items-center justify-center shrink-0" style="width:${size}px;height:${size}px">
+            <svg class="-rotate-90" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+              <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#EAE4DC" stroke-width="${stroke}" />
+              <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#5D1B2C" stroke-width="${stroke}"
+                stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
+            </svg>
+            <span class="absolute text-[11px] font-bold text-[#5D1B2C]">${Math.round(clamped)}%</span>
+          </div>
+        `;
+      }
+
+      function updateHeader() {
+        const pct = computeDailyPct();
+        const ringEl = document.getElementById('header-ring');
+        const pctEl = document.getElementById('header-pct');
+        const dateEl = document.getElementById('header-date');
+        const c = 2 * Math.PI * 19;
+        if (ringEl) ringEl.setAttribute('stroke-dashoffset', (c - (pct / 100) * c).toFixed(2));
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (dateEl) dateEl.textContent = state.dateLabel;
+
+        const fullBtn = document.getElementById('mode-full');
+        const minBtn = document.getElementById('mode-min');
+        if (fullBtn && minBtn) {
+          if (!state.minimalMode) {
+            fullBtn.className = 'py-1.5 text-xs font-semibold rounded-full bg-white text-[#27221F] shadow-sm transition';
+            minBtn.className = 'py-1.5 text-xs font-semibold rounded-full text-[#7B726B] transition';
+          } else {
+            minBtn.className = 'py-1.5 text-xs font-semibold rounded-full bg-white text-[#27221F] shadow-sm transition';
+            fullBtn.className = 'py-1.5 text-xs font-semibold rounded-full text-[#7B726B] transition';
+          }
+        }
+
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+          const active = tab.dataset.tab === state.activeTab;
+          tab.className = active
+            ? 'nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl bg-[#F4E7E8] text-[#5D1B2C] font-semibold text-[11px] gap-0.5'
+            : 'nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#7B726B] text-[11px] gap-0.5';
+        });
+      }
+
+      function syncWeekAndMonthStats() {
+        const icons = { Radiante: '✨', Bien: '🌿', Normal: '🙂', Cansada: '🌙', Agobiada: '⚡' };
+        const pct = computeDailyPct();
+        const activeDay = state.weekDays[state.weekActiveDay];
+        if (activeDay) {
+          activeDay.mood = state.mood.value;
+          activeDay.icon = icons[state.mood.value] || '🌿';
+          activeDay.compliance = pct;
+          if (activeDay.num >= 1 && activeDay.num <= 31) {
+            state.monthMap[activeDay.num] = pct;
+          }
+        }
+      }
+
+      function buildDaySnapshot(dateISO) {
+        const healthPct = state.health.length
+          ? Math.round((state.health.filter(h => h.done).length / state.health.length) * 100)
+          : 0;
+        const mindPct = state.mind.length
+          ? Math.round((state.mind.filter(m => m.done).length / state.mind.length) * 100)
+          : 0;
+        const sportCount = state.sportChips.filter(s => s.done).length;
+        return {
+          date: dateISO,
+          steps: state.steps,
+          waterMl: state.waterMl,
+          mood: state.mood.value,
+          sportCount,
+          healthPct,
+          mindPct,
+          compliancePct: computeDailyPct()
+        };
+      }
+
+      function archiveCurrentDayAndResetDaily(targetDateISO, showToastMessage = true) {
+        const prevDate = state.lastActiveDate || getLocalDateISO();
+        state.dailyHistory[prevDate] = buildDaySnapshot(prevDate);
+
+        state.steps = 0;
+        state.stepsEditing = false;
+        state.waterMl = 0;
+        state.health.forEach(h => { h.done = false; });
+        state.mind.forEach(m => { m.done = false; });
+
+        state.lastActiveDate = targetDateISO || getLocalDateISO();
+        syncWeekAndMonthStats();
+        if (showToastMessage) toast('Día guardado en historial y reiniciado');
+      }
+
+      function checkDayRollover() {
+        const todayISO = getLocalDateISO();
+        if (state.lastActiveDate && state.lastActiveDate !== todayISO) {
+          archiveCurrentDayAndResetDaily(todayISO, false);
+          saveState();
+        } else if (!state.lastActiveDate) {
+          state.lastActiveDate = todayISO;
+        }
+      }
+
+      function archiveCurrentWeekAndReset() {
+        const todayISO = getLocalDateISO();
+        state.dailyHistory[todayISO] = buildDaySnapshot(todayISO);
+
+        const validDays = state.weekDays.filter(d => typeof d.compliance === 'number');
+        const globalPct = validDays.length
+          ? Math.round(validDays.reduce((acc, d) => acc + d.compliance, 0) / validDays.length)
+          : computeDailyPct();
+
+        const historyEntries = Object.values(state.dailyHistory);
+        const stepsAvg = historyEntries.length
+          ? Math.round(historyEntries.reduce((acc, e) => acc + (e.steps || 0), 0) / historyEntries.length)
+          : state.steps;
+        const waterAvg = historyEntries.length
+          ? Math.round(historyEntries.reduce((acc, e) => acc + (e.waterMl || 0), 0) / historyEntries.length)
+          : state.waterMl;
+
+        const sportPct = Math.min(100, Math.round((state.sportChips.filter(s => s.done).length / Math.max(1, state.goals.sportSessions)) * 100));
+        const cleaningPct = Math.round((state.cleaningZones.filter(z => z.done).length / Math.max(1, state.cleaningZones.length)) * 100);
+        const mindPct = Math.round((state.mind.filter(m => m.done).length / Math.max(1, state.mind.length)) * 100);
+        const icons = { Radiante: '✨', Bien: '🌿', Normal: '🙂', Cansada: '🌙', Agobiada: '⚡' };
+
+        const firstDay = state.weekDays[0];
+        const lastDay = state.weekDays[state.weekDays.length - 1];
+        const rangeLabel = firstDay && lastDay
+          ? `${firstDay.num} – ${lastDay.num} (${todayISO.slice(0, 7)})`
+          : todayISO;
+
+        state.weeklyHistory.unshift({
+          range: rangeLabel,
+          globalPct,
+          stepsAvg,
+          waterAvg,
+          mood: state.mood.value,
+          moodIcon: icons[state.mood.value] || '🌿',
+          sportPct,
+          cleaningPct,
+          mindPct,
+          weight: state.weight.current,
+          daysSnapshot: JSON.parse(JSON.stringify(state.weekDays)),
+          monthMapSnapshot: JSON.parse(JSON.stringify(state.monthMap))
+        });
+
+        // Reset only weekly items; keep weight, cycle, projects, and dailyHistory
+        state.sportChips.forEach(s => { s.done = false; });
+        state.cleaningZones.forEach(z => { z.done = false; });
+        state.weekDays.forEach((d, idx) => {
+          d.mood = null;
+          d.icon = '·';
+          d.compliance = idx === state.weekActiveDay ? computeDailyPct() : null;
+        });
+
+        toast('Semana archivada y reiniciada');
+      }
+
+      let state = loadState();
+      checkDayRollover();
+
+      function renderSportChips() {
+        return state.sportChips.map(s => `
+          <button data-sport-id="${s.id}" type="button"
+            class="px-3.5 py-2 rounded-full text-xs font-semibold border transition ${s.done ? 'bg-[#5D1B2C] border-[#5D1B2C] text-white' : 'bg-[#FAF8F5] border-[#E2DAD0] text-[#27221F]'}">
+            ${s.label}
+          </button>
+        `).join('');
+      }
+
+      function renderCleaningChips() {
+        return state.cleaningZones.map((z, idx) => `
+          <button data-zone-idx="${idx}" type="button"
+            class="px-3.5 py-2 rounded-full text-xs font-semibold border transition ${z.done ? 'bg-[#5F7A5A] border-[#5F7A5A] text-white' : 'bg-[#FAF8F5] border-[#E2DAD0] text-[#27221F]'}">
+            ${z.name}
+          </button>
+        `).join('');
+      }
+
+      function renderHoy() {
+        const moods = [
+          { key: 'Radiante', icon: '✨' },
+          { key: 'Bien', icon: '🌿' },
+          { key: 'Normal', icon: '🙂' },
+          { key: 'Cansada', icon: '🌙' },
+          { key: 'Agobiada', icon: '⚡' }
+        ];
+
+        const stepPct = Math.min(100, (state.steps / Math.max(1, state.goals.steps)) * 100);
+        const remSteps = Math.max(0, state.goals.steps - state.steps);
+        const remKm = (remSteps * 0.00072).toFixed(1).replace('.', ',');
+        const filledFootprints = Math.round((stepPct / 100) * 8);
+        const footprints = Array.from({ length: 8 }, (_, i) => {
+          const filled = i < filledFootprints;
+          return `
+            <button data-step-tile="${i + 1}" type="button" aria-label="Pasos ${i + 1} de 8"
+              class="h-11 rounded-2xl flex items-center justify-center transition ${filled ? 'bg-[#5D1B2C] text-[#FAF5EE] shadow-xs ring-1 ring-[#5D1B2C]/20' : 'bg-[#EFEAE2]/75 border border-[#E2D9CE] text-[#8E6A73]'}">
+              <svg class="w-6 h-5" viewBox="0 0 32 24" fill="none" aria-hidden="true">
+                <g transform="translate(8, 12.5) rotate(-14)">
+                  <ellipse cx="0" cy="-4.6" rx="3.4" ry="4.4" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M-2.2 0.2C-2.4 2.4 -1.9 4.8 -1.6 6.8C-1.4 8.1 0.1 8.8 1.4 8.4C2.4 8.1 2.8 7.1 2.6 5.9C2.3 3.9 2.2 2.0 2.1 0.2Z" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </g>
+                <g transform="translate(23, 13.5) rotate(-6)">
+                  <ellipse cx="0" cy="-4.4" rx="3.2" ry="4.2" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M-2.1 0.2C-2.3 2.3 -1.8 4.6 -1.5 6.5C-1.3 7.8 0.1 8.4 1.3 8.1C2.3 7.8 2.7 6.8 2.5 5.7C2.2 3.8 2.1 1.9 2.0 0.2Z" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </g>
+              </svg>
+            </button>
+          `;
+        }).join('');
+
+        const waterDrops = Math.min(8, Math.round((state.waterMl / Math.max(1, state.goals.waterMl)) * 8));
+        const waterPct = Math.min(100, (state.waterMl / Math.max(1, state.goals.waterMl)) * 100);
+        const remWater = Math.max(0, state.goals.waterMl - state.waterMl);
+        const droplets = Array.from({ length: 8 }, (_, i) => {
+          const filled = i < waterDrops;
+          return `
+            <button data-drop="${i + 1}" type="button" aria-label="Agua ${i + 1} de 8"
+              class="h-11 rounded-2xl flex items-center justify-center transition ${filled ? 'bg-[#C3A163] text-[#38BDF8] shadow-xs' : 'bg-[#FAF8F5] border border-[#EAE4DC] text-[#C8BFB5]'}">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
+              </svg>
+            </button>
+          `;
+        }).join('');
+
+        const healthDone = state.health.filter(h => h.done).length;
+        const groups = ['MAÑANA', 'TARDE', 'NOCHE'];
+        const groupAccents = {
+          'MAÑANA': 'accent-sage',
+          'TARDE': 'accent-amber',
+          'NOCHE': 'accent-burgundy'
+        };
+        const healthHtml = groups.map(grp => {
+          const items = state.health.filter(h => h.group === grp);
+          return `
+            <div class="mt-3 pl-3 ${groupAccents[grp] || ''}">
+              <p class="text-[10px] font-bold tracking-wider text-[#7B726B] mb-1">${grp}</p>
+              <div class="divide-y divide-[#F1ECE6]">
+                ${items.map(item => `
+                  <label class="flex items-center gap-3 py-2 cursor-pointer">
+                    <input type="checkbox" data-health-id="${item.id}" ${item.done ? 'checked' : ''} class="custom-check" />
+                    <span class="text-sm ${item.done ? 'line-through text-[#9A9088]' : 'text-[#27221F]'}">${item.label}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const mindDone = state.mind.filter(m => m.done).length;
+        const sportDone = state.sportChips.filter(s => s.done).length;
+        const cleanDone = state.cleaningZones.filter(c => c.done).length;
+        const quote = DAILY_QUOTES[new Date().getDate() % DAILY_QUOTES.length];
+
+        return `
+          ${!state.minimalMode ? `
+            <!-- Quote -->
+            <section class="planner-card accent-amber px-4 py-3.5 text-center bg-gradient-to-r from-[#FFFDFB] to-[#FBF6EC]/70">
+              <p class="font-serif-editorial italic text-[14px] text-[#4C433D]">${quote}</p>
+            </section>
+
+            <!-- Check-in emocional -->
+            <section class="planner-card accent-sage p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold tracking-wider uppercase text-[#7B726B]">Check-in emocional</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#EFF3E8] text-[#5F7A5A] text-xs font-semibold">${state.mood.value}</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                ${moods.map(m => {
+                  const active = state.mood.value === m.key;
+                  return `
+                    <button data-mood="${m.key}" type="button"
+                      class="flex flex-col items-center py-2 px-1 rounded-2xl border transition ${active ? 'bg-[#EFF3E8] border-[#5F7A5A] text-[#27221F] font-semibold' : 'bg-[#FAF8F5] border-[#EAE4DC] text-[#7B726B]'}">
+                      <span class="text-base">${m.icon}</span>
+                      <span class="text-[10px] mt-1">${m.key}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <input id="mood-note-input" type="text" value="${state.mood.note.replace(/"/g, '&quot;')}"
+                placeholder="Escribe una nota..."
+                class="w-full px-3.5 py-2 rounded-xl bg-[#F8F5F0] border border-[#EAE4DC] text-xs text-[#3D3530] focus:outline-none focus:border-[#5D1B2C]" />
+            </section>
+          ` : ''}
+
+          <!-- Pasos & Agua -->
+          <section class="grid grid-cols-2 gap-3">
+            <!-- Pasos -->
+            <div class="planner-card accent-burgundy p-3.5 space-y-3 bg-gradient-to-b from-[#FFFDFB] to-[#FAF4F5]/60">
+              <div class="flex items-center justify-between gap-1">
+                <h2 class="font-serif-editorial text-lg font-semibold">Pasos</h2>
+                <button id="toggle-steps-edit" type="button" class="px-3 py-1 rounded-full bg-[#F8F5F0] border border-[#EAE4DC] text-xs font-medium text-[#27221F]">
+                  ${state.stepsEditing ? 'Listo' : 'Editar'}
+                </button>
+              </div>
+              <div class="flex items-center gap-2.5">
+                ${ring(stepPct, 56, 5)}
+                <div class="min-w-0">
+                  <p class="font-serif-editorial text-xl font-semibold text-[#5D1B2C] leading-none">${state.steps}</p>
+                  <p class="text-[11px] text-[#7B726B] mt-1">/ ${(state.goals.steps / 1000).toFixed(3).replace('.', '.')}</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-[#7B726B]">Faltan ${remSteps} · ${remKm} km</p>
+              <div class="grid grid-cols-4 gap-1.5">${footprints}</div>
+              ${state.stepsEditing ? `
+                <div class="flex gap-1.5">
+                  <input id="steps-manual-input" type="number" value="${state.steps}" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E2DAD0] text-xs" />
+                  <button id="steps-manual-save" type="button" class="px-3 py-1.5 rounded-xl btn-burgundy text-xs font-semibold">OK</button>
+                </div>
+              ` : ''}
+              <div class="grid grid-cols-2 gap-2">
+                <button data-step-delta="-500" type="button" class="py-2.5 rounded-full bg-white border border-[#EAE4DC] text-xs font-semibold text-[#27221F]">-500</button>
+                <button data-step-delta="1000" type="button" class="py-2.5 rounded-full bg-[#5D1B2C] text-white text-xs font-semibold">+1k</button>
+              </div>
+            </div>
+
+            <!-- Agua -->
+            <div class="planner-card accent-amber p-3.5 space-y-3 bg-gradient-to-b from-[#FFFDFB] to-[#FBF6EC]/70">
+              <div class="flex items-center justify-between gap-1">
+                <h2 class="font-serif-editorial text-lg font-semibold">Agua</h2>
+                <span class="px-2.5 py-1 rounded-full bg-[#F8F5F0] border border-[#EAE4DC] text-xs font-medium text-[#7B726B]">${waterDrops}/8</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                ${ring(waterPct, 56, 5)}
+                <div class="min-w-0">
+                  <p class="font-serif-editorial text-lg font-semibold text-[#5D1B2C] leading-none whitespace-nowrap">${state.waterMl} ml</p>
+                  <p class="text-[11px] text-[#7B726B] mt-1">/ ${state.goals.waterMl} ml</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-[#7B726B]">Faltan ${remWater} ml</p>
+              <div class="grid grid-cols-4 gap-1.5">${droplets}</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-water-delta="-250" type="button" class="py-2.5 rounded-full bg-white border border-[#EAE4DC] text-xs font-semibold text-[#27221F]">-250 ml</button>
+                <button data-water-delta="250" type="button" class="py-2.5 rounded-full bg-[#C3A163] text-white text-xs font-semibold">+250 ml</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Salud diaria -->
+          <section class="planner-card accent-sage p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-serif-editorial text-lg font-semibold">Salud diaria</h2>
+              <div class="flex items-center gap-2">
+                <button id="reset-day-btn" type="button" class="px-2.5 py-0.5 rounded-full bg-[#F8F5F0] border border-[#E2DAD0] text-[11px] font-medium text-[#7B726B] hover:text-[#5D1B2C] transition">
+                  Reiniciar día
+                </button>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${healthDone}/${state.health.length}</span>
+              </div>
+            </div>
+            ${healthHtml}
+          </section>
+
+          <!-- Mente y cultura -->
+          <section class="planner-card accent-amber p-4">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-serif-editorial text-lg font-semibold">Mente y cultura</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${mindDone}/${state.mind.length}</span>
+            </div>
+            <p class="text-[10px] font-bold tracking-wider text-[#7B726B] mb-1">DIARIO</p>
+            <div class="divide-y divide-[#F1ECE6]">
+              ${state.mind.map(item => `
+                <label class="flex items-center gap-3 py-2 cursor-pointer">
+                  <input type="checkbox" data-mind-id="${item.id}" ${item.done ? 'checked' : ''} class="custom-check" />
+                  <span class="text-sm ${item.done ? 'line-through text-[#9A9088]' : 'text-[#27221F]'}">${item.label}</span>
+                </label>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Deporte semanal -->
+          <section class="planner-card accent-burgundy p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Deporte semanal</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${sportDone}/${state.goals.sportSessions}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">${renderSportChips()}</div>
+          </section>
+
+          ${!state.minimalMode ? `
+            <!-- Limpieza semanal -->
+            <section class="planner-card accent-sage p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-serif-editorial text-lg font-semibold">Limpieza semanal</h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${cleanDone}/6</span>
+              </div>
+              <div class="flex flex-wrap gap-2">${renderCleaningChips()}</div>
+            </section>
+
+            <!-- Cuidado y casa quincenal -->
+            <section class="planner-card accent-amber p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="font-serif-editorial text-lg font-semibold">Cuidado y casa quincenal</h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#F8F5F0] border border-[#E5DDD3] text-xs font-semibold text-[#7B726B]">14 días</span>
+              </div>
+              <div class="space-y-2">
+                ${state.biweekly.map(item => `
+                  <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                    <div>
+                      <p class="text-sm font-medium ${item.done ? 'line-through text-[#9A9088]' : 'text-[#27221F]'}">${item.title}</p>
+                      <p class="text-xs text-[#7B726B] mt-0.5">Faltan ${item.daysLeft} días</p>
+                    </div>
+                    <button data-bw-id="${item.id}" type="button"
+                      class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border ${item.done ? 'bg-[#EFF3E8] border-[#5F7A5A] text-[#5F7A5A]' : 'bg-white border-[#E2DAD0] text-[#27221F]'}">
+                      ${item.done ? 'Hecho ✓' : 'Hecho'}
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          ` : ''}
+        `;
+      }
+
+      function renderSemana() {
+        const sportDone = state.sportChips.filter(s => s.done).length;
+        const cleanDone = state.cleaningZones.filter(z => z.done).length;
+
+        return `
+          <section class="planner-card accent-burgundy p-4 space-y-3 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <h2 class="font-serif-editorial text-xl sm:text-2xl font-semibold leading-tight min-w-0">Resumen de la semana</h2>
+              <button id="reset-week-btn" type="button" class="px-3.5 py-2 rounded-full bg-white border border-[#EAE4DC] text-xs font-semibold text-[#27221F] shrink-0 whitespace-nowrap">
+                Reiniciar semana
+              </button>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center w-full" style="grid-template-columns: repeat(7, minmax(0, 1fr));">
+              ${state.weekDays.map((d, i) => {
+                const active = state.weekActiveDay === i;
+                const pctText = typeof d.compliance === 'number' ? `${d.compliance}%` : '—';
+                const hasMood = Boolean(d.mood);
+                return `
+                  <button data-week-day="${i}" type="button"
+                    class="min-w-0 py-2 px-0.5 rounded-3xl border flex flex-col items-center justify-between gap-1 transition ${active ? 'bg-[#F4E7E8] border-[#5D1B2C] text-[#27221F]' : 'bg-[#FAF8F5] border-[#EAE4DC] text-[#27221F]'}">
+                    <span class="text-[11px] font-medium text-[#7B726B] leading-none h-3 flex items-center">${d.key}</span>
+                    <span class="text-sm font-bold leading-none h-4 flex items-center tabular-nums">${d.num}</span>
+                    <span class="text-xs leading-none h-5 flex items-center justify-center ${hasMood ? '' : 'text-[#B8AEA4]'}" title="${d.mood || 'Sin estado'}">${hasMood ? d.icon : '·'}</span>
+                    <span class="text-[10px] font-semibold leading-none h-3.5 flex items-center tabular-nums ${typeof d.compliance === 'number' ? 'text-[#5D1B2C]' : 'text-[#A0968E]'}">${pctText}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="planner-card accent-amber p-4 space-y-3 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <h2 class="font-serif-editorial text-lg font-semibold min-w-0">Peso semanal</h2>
+              <span class="px-3 py-0.5 rounded-full bg-[#F8F5F0] border border-[#E5DDD3] text-xs font-bold text-[#5D1B2C] shrink-0 whitespace-nowrap">${state.weight.current} kg</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-[#FBF4E4] border border-[#EBD8AF] text-xs font-medium text-[#8C641C]">
+              ⏰ ${state.weight.nextAlert}
+            </div>
+            <div class="flex items-stretch gap-2 w-full min-w-0">
+              <input id="weight-input" type="number" step="0.1" placeholder="Ej. 58.4 kg"
+                class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-sm" />
+              <button id="save-weight-btn" type="button" class="px-4 py-2.5 rounded-xl btn-burgundy text-sm font-semibold shrink-0 whitespace-nowrap">Guardar</button>
+            </div>
+            <p class="text-xs text-[#7B726B]">${state.weight.lastText}</p>
+          </section>
+
+          <section class="planner-card accent-burgundy p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Deporte semanal</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${sportDone}/${state.goals.sportSessions}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">${renderSportChips()}</div>
+          </section>
+
+          <section class="planner-card accent-sage p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Limpieza semanal</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${cleanDone}/6</span>
+            </div>
+            <div class="flex flex-wrap gap-2">${renderCleaningChips()}</div>
+          </section>
+        `;
+      }
+
+      function renderCasa() {
+        const bookPct = Math.min(100, Math.round((state.book.read / Math.max(1, state.book.total)) * 100));
+
+        return `
+          <!-- Lista de la compra -->
+          <section class="planner-card accent-amber p-4 space-y-3 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <h2 class="font-serif-editorial text-lg font-semibold truncate">Lista de la compra</h2>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#F8F5F0] border border-[#E5DDD3] text-xs font-semibold">${state.shopping.length}</span>
+                <button id="copy-shopping-btn" type="button" class="px-3 py-1 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-xs font-semibold text-[#5D1B2C]">Copiar</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 w-full min-w-0 pr-0.5">
+              <input id="shop-input" type="text" placeholder="Añadir producto..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-sm" />
+              <button id="shop-add-btn" type="button" class="px-3.5 py-2 rounded-xl btn-burgundy text-xs font-semibold shrink-0 whitespace-nowrap">Añadir</button>
+            </div>
+            <div class="divide-y divide-[#F1ECE6]">
+              ${state.shopping.map(item => `
+                <div class="flex items-center justify-between py-2">
+                  <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+                    <input type="checkbox" data-shop-check="${item.id}" ${item.checked ? 'checked' : ''} class="custom-check" />
+                    <span class="text-sm ${item.checked ? 'line-through text-[#9A9088]' : ''}">${item.text}</span>
+                  </label>
+                  <button data-shop-del="${item.id}" type="button" class="text-[#9A9088] px-2">×</button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Lista de chapuzas -->
+          <section class="planner-card accent-burgundy p-4 space-y-3 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <h2 class="font-serif-editorial text-lg font-semibold truncate">Lista de chapuzas</h2>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="copy-handy-btn" type="button" class="px-3 py-1 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-xs font-semibold text-[#5D1B2C]">Copiar</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 w-full min-w-0 pr-0.5">
+              <input id="handy-input" type="text" placeholder="Ej. Colgar estantería..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-sm" />
+              <button id="handy-add-btn" type="button" class="px-3.5 py-2 rounded-xl btn-burgundy text-xs font-semibold shrink-0 whitespace-nowrap">Añadir</button>
+            </div>
+            <div class="space-y-2">
+              ${state.handyman.map(item => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                  <span class="text-sm">${item.text}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button data-handy-active="${item.id}" type="button"
+                      class="px-3 py-1 rounded-full text-xs font-semibold ${item.active ? 'bg-[#5D1B2C] text-white' : 'bg-white border border-[#E2DAD0] text-[#7B726B]'}">
+                      ${item.active ? 'Activa' : 'Elegir'}
+                    </button>
+                    <button data-handy-del="${item.id}" type="button" class="text-[#9A9088] px-1">×</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Temática quincenal -->
+          <section class="planner-card accent-sage p-4 space-y-3 overflow-hidden">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Temática quincenal</h2>
+            </div>
+            <div class="flex items-center gap-2 w-full min-w-0 pr-0.5">
+              <input id="topic-input" type="text" placeholder="Ej. Historia del arte moderno." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-sm" />
+              <button id="topic-add-btn" type="button" class="px-3.5 py-2 rounded-xl btn-burgundy text-xs font-semibold shrink-0 whitespace-nowrap">Añadir</button>
+            </div>
+            <div class="space-y-2">
+              ${state.topics.map(item => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                  <span class="text-sm">${item.text}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button data-topic-active="${item.id}" type="button"
+                      class="px-3 py-1 rounded-full text-xs font-semibold ${item.active ? 'bg-[#5D1B2C] text-white' : 'bg-white border border-[#E2DAD0] text-[#7B726B]'}">
+                      ${item.active ? 'Activa' : 'Elegir'}
+                    </button>
+                    <button data-topic-del="${item.id}" type="button" class="text-[#9A9088] px-1">×</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Cuidado y casa quincenal -->
+          <section class="planner-card accent-amber p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Cuidado y casa quincenal</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F8F5F0] border border-[#E5DDD3] text-xs font-semibold text-[#7B726B]">14 días</span>
+            </div>
+            <div class="space-y-2">
+              ${state.biweekly.map(item => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                  <div>
+                    <p class="text-sm font-medium ${item.done ? 'line-through text-[#9A9088]' : 'text-[#27221F]'}">${item.title}</p>
+                    <p class="text-xs text-[#7B726B] mt-0.5">Faltan ${item.daysLeft} días</p>
+                  </div>
+                  <button data-bw-id="${item.id}" type="button"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border ${item.done ? 'bg-[#EFF3E8] border-[#5F7A5A] text-[#5F7A5A]' : 'bg-white border-[#E2DAD0] text-[#27221F]'}">
+                    ${item.done ? 'Hecho ✓' : 'Hecho'}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Otros pendientes -->
+          <section class="planner-card accent-burgundy p-4 space-y-3 overflow-hidden">
+            <h2 class="font-serif-editorial text-lg font-semibold">Otros pendientes</h2>
+            <div class="flex items-center gap-2 w-full min-w-0 pr-0.5">
+              <input id="pending-input" type="text" placeholder="Añadir tarea o vuelco mental" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-sm" />
+              <button id="pending-add-btn" type="button" class="px-3.5 py-2 rounded-xl btn-burgundy text-xs font-semibold shrink-0 whitespace-nowrap">Añadir</button>
+            </div>
+            <div class="divide-y divide-[#F1ECE6]">
+              ${state.pending.map(item => `
+                <div class="flex items-center justify-between py-2">
+                  <span class="text-sm">${item.text}</span>
+                  <button data-pending-del="${item.id}" type="button" class="text-[#9A9088] px-2">×</button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Libro mensual -->
+          <section class="planner-card accent-amber p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Libro mensual</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${bookPct}%</span>
+            </div>
+            <input id="book-title" type="text" value="${state.book.title.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 rounded-xl bg-[#F8F5F0] border border-[#EAE4DC] text-sm" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-[#7B726B]">Páginas leídas</label>
+                <input id="book-read" type="number" value="${state.book.read}" class="w-full mt-1 px-3 py-2 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+              <div>
+                <label class="text-[11px] text-[#7B726B]">Páginas totales</label>
+                <input id="book-total" type="number" value="${state.book.total}" class="w-full mt-1 px-3 py-2 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+            </div>
+            <div class="h-2.5 rounded-full bg-[#ECE6DE] overflow-hidden">
+              <div class="h-full bg-[#5D1B2C] rounded-full" style="width:${bookPct}%"></div>
+            </div>
+          </section>
+
+          <!-- Proyectos mensuales -->
+          <section class="planner-card accent-burgundy p-4 space-y-3 overflow-hidden">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Proyectos mensuales</h2>
+            </div>
+            <div class="flex items-center gap-2 w-full min-w-0 pr-0.5">
+              <input id="proj-input" type="text" placeholder="Nuevo proyecto..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-sm" />
+              <button id="proj-add-btn" type="button" class="px-3.5 py-2 rounded-xl btn-burgundy text-xs font-semibold shrink-0 whitespace-nowrap">Añadir</button>
+            </div>
+            <div class="space-y-2">
+              ${state.projects.map(p => `
+                <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                  <div class="min-w-0">
+                    <p class="font-serif-editorial text-sm font-semibold ${p.active ? 'text-[#5D1B2C]' : 'text-[#27221F]'}">${p.title}</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button data-proj-active="${p.id}" type="button"
+                      class="px-3.5 py-1.5 rounded-full text-xs font-semibold ${p.active ? 'bg-[#5D1B2C] text-white' : 'bg-white border border-[#E2DAD0] text-[#27221F]'}">
+                      ${p.active ? 'Activo' : 'Elegir'}
+                    </button>
+                    <button data-proj-del="${p.id}" type="button" aria-label="Eliminar proyecto" class="text-[#7B726B] hover:text-[#5D1B2C] px-1.5 text-base leading-none">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function heatCls(pct) {
+        if (pct == null) return 'bg-[#F3EFE9] text-[#7B726B]';
+        if (pct < 25) return 'bg-[#F6EAD9] text-[#5C492E]';
+        if (pct < 50) return 'bg-[#C3A163] text-[#27221F]';
+        if (pct < 75) return 'bg-[#9D5462] text-white';
+        return 'bg-[#5D1B2C] text-white';
+      }
+
+      function getCalendarMonthInfo(offset) {
+        const baseYear = 2026;
+        const baseMonth = 11; // December (0-indexed)
+        const d = new Date(baseYear, baseMonth + offset, 1);
+        const year = d.getFullYear();
+        const month = d.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const firstDowMonday = (d.getDay() + 6) % 7; // 0=L .. 6=D
+        const label = d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+        return { year, month, daysInMonth, firstDowMonday, label };
+      }
+
+      function renderEstadisticas() {
+        const cal = getCalendarMonthInfo(state.cycleMonthOffset);
+        const daysArr = Array.from({ length: cal.daysInMonth }, (_, i) => i + 1);
+        const leadingBlanks = Array.from({ length: cal.firstDowMonday }, () => '<div></div>').join('');
+        const dow = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+        const allTasks = [
+          ...state.health.map(h => ({ name: h.label, pct: h.done ? 100 : 67 })),
+          ...state.mind.map(m => ({ name: m.label, pct: m.done ? 100 : 33 }))
+        ];
+
+        return `
+          <!-- Mapa mensual de cumplimiento -->
+          <section class="planner-card accent-burgundy p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="font-serif-editorial text-2xl font-semibold leading-tight">Mapa mensual de<br/>cumplimiento</h2>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="cycle-prev" type="button" aria-label="Mes anterior" class="w-7 h-7 rounded-full bg-[#F3EFE9] border border-[#E2DAD0] text-xs font-bold">‹</button>
+                <span class="px-3 py-1.5 rounded-full bg-[#F3EFE9] text-xs font-medium text-[#7B726B] whitespace-nowrap">${cal.label}</span>
+                <button id="cycle-next" type="button" aria-label="Mes siguiente" class="w-7 h-7 rounded-full bg-[#F3EFE9] border border-[#E2DAD0] text-xs font-bold">›</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-[#7B726B]">
+              ${dow.map(d => `<span>${d}</span>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-2">
+              ${leadingBlanks}
+              ${daysArr.map(d => {
+                const val = cal.year === 2026 && cal.month === 11 ? state.monthMap[d] : null;
+                return `<div class="h-11 rounded-2xl flex items-center justify-center text-sm font-semibold ${heatCls(val)}">${d}</div>`;
+              }).join('')}
+            </div>
+            <div class="border-t border-[#EFEAE3] pt-3 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-[#7B726B]">
+              <span class="inline-flex items-center gap-1.5"><i class="w-3.5 h-3.5 rounded bg-[#F3EFE9]"></i>Sin datos</span>
+              <span class="inline-flex items-center gap-1.5"><i class="w-3.5 h-3.5 rounded bg-[#F6EAD9]"></i>0–24%</span>
+              <span class="inline-flex items-center gap-1.5"><i class="w-3.5 h-3.5 rounded bg-[#C3A163]"></i>25–49%</span>
+              <span class="inline-flex items-center gap-1.5"><i class="w-3.5 h-3.5 rounded bg-[#9D5462]"></i>50–74%</span>
+              <span class="inline-flex items-center gap-1.5"><i class="w-3.5 h-3.5 rounded bg-[#5D1B2C]"></i>75–100%</span>
+            </div>
+          </section>
+
+          <!-- Mi ciclo -->
+          <section class="planner-card accent-sage p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-serif-editorial text-lg font-semibold">Mi ciclo</h2>
+              <span class="text-xs font-semibold text-[#5D1B2C] px-2.5 py-0.5 rounded-full bg-[#F4E7E8]">${cal.label}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-2xl bg-[#F8F5F0] border border-[#EAE4DC]">
+                <p class="text-[10px] text-[#7B726B]">Fase hoy</p>
+                <p class="text-sm font-bold mt-0.5">Lútea</p>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-[#F8F5F0] border border-[#EAE4DC]">
+                <p class="text-[10px] text-[#7B726B]">Día del ciclo</p>
+                <p class="text-sm font-bold mt-0.5">Día 31</p>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-[#F8F5F0] border border-[#EAE4DC]">
+                <p class="text-[10px] text-[#7B726B]">Próxima regla</p>
+                <p class="text-sm font-bold mt-0.5">29 dic</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#7B726B]">
+              ${dow.map(d => `<span>${d}</span>`).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">
+              ${leadingBlanks}
+              ${daysArr.map(d => {
+                const marked = cal.year === 2026 && cal.month === 11 && state.cycleMarkedDays.includes(d);
+                const est = cal.year === 2026 && cal.month === 11 && state.cycleEstimatedDays.includes(d);
+                let cls = 'bg-white border-[#EAE4DC] text-[#27221F]';
+                if (marked) cls = 'bg-[#5D1B2C] border-[#5D1B2C] text-white';
+                else if (est) cls = 'bg-[#F4E7E8] border-dashed border-[#5D1B2C] text-[#5D1B2C]';
+                return `<button data-cycle-day="${d}" type="button" class="h-9 rounded-xl text-xs font-semibold border ${cls}">${d}</button>`;
+              }).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B726B]">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1"><i class="w-3 h-3 rounded bg-[#5D1B2C]"></i>Regla marcada</span>
+                <span class="inline-flex items-center gap-1"><i class="w-3 h-3 rounded border border-dashed border-[#5D1B2C] bg-[#F4E7E8]"></i>Estimación</span>
+              </div>
+              <button id="clear-cycle-btn" type="button" class="px-3 py-1 rounded-xl bg-[#F8F5F0] border border-[#E2DAD0] text-xs font-semibold text-[#5D1B2C]">
+                Limpiar días marcados
+              </button>
+            </div>
+
+            <p class="text-[11px] text-[#7B726B]">Regularidad y variación: 2 ciclos guardados · Variación: 0 días (Regular).</p>
+
+            <div class="space-y-1.5">
+              <p class="text-[10px] font-bold tracking-wider uppercase text-[#7B726B]">Histórico de ciclos</p>
+              ${state.cycleHistory.map(h => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#F8F5F0] border border-[#EAE4DC] text-xs">
+                  <span>${h.range}</span>
+                  <span class="font-bold text-[#5D1B2C]">${h.days} días</span>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Cumplimiento por tarea -->
+          <section class="planner-card accent-amber p-4 space-y-3">
+            <h2 class="font-serif-editorial text-lg font-semibold">Cumplimiento por tarea</h2>
+            <div class="space-y-2.5">
+              ${allTasks.map(t => `
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-[#27221F] font-medium">${t.name}</span>
+                    <span class="text-[#7B726B] font-semibold">${t.pct}%</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-[#ECE6DE] overflow-hidden">
+                    <div class="h-full bg-[#5D1B2C] rounded-full" style="width:${t.pct}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderSettingsBody() {
+        const body = document.getElementById('settings-body');
+        document.querySelectorAll('.stab').forEach(btn => {
+          const active = btn.dataset.stab === state.settingsTab;
+          btn.className = active
+            ? 'stab py-1.5 text-xs font-semibold rounded-full bg-white text-[#27221F] shadow-sm'
+            : 'stab py-1.5 text-xs font-semibold rounded-full text-[#7B726B]';
+        });
+
+        if (state.settingsTab === 'metas') {
+          body.innerHTML = `
+            <p class="text-xs text-[#7B726B]">Guardar metas guarda tus objetivos de pasos, agua, deporte y duración de ciclo/regla en este dispositivo.</p>
+            <div class="space-y-3">
+              <div>
+                <label class="text-xs font-semibold">Objetivo de pasos diarios</label>
+                <input id="goal-steps" type="number" value="${state.goals.steps}" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold">Objetivo de agua (ml)</label>
+                <input id="goal-water" type="number" value="${state.goals.waterMl}" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold">Deporte semanal (sesiones)</label>
+                <input id="goal-sport" type="number" value="${state.goals.sportSessions}" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold">Duración media ciclo (días)</label>
+                <input id="goal-cycle" type="number" value="${state.goals.cycleAvg}" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold">Duración media regla (días)</label>
+                <input id="goal-period" type="number" value="${state.goals.periodAvg}" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button id="save-goals-btn" type="button" class="py-2.5 rounded-xl btn-burgundy text-xs font-semibold">Guardar metas</button>
+              <button id="export-json-btn" type="button" class="py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-xs font-semibold">Exportar JSON</button>
+              <button id="import-json-btn" type="button" class="py-2.5 rounded-xl bg-white border border-[#E2DAD0] text-xs font-semibold">Importar JSON</button>
+              <button id="reset-demo-btn" type="button" class="py-2.5 rounded-xl bg-[#F4E7E8] text-[#5D1B2C] text-xs font-semibold">Restaurar demo</button>
+            </div>
+          `;
+        } else if (state.settingsTab === 'analisis') {
+          const historyEntries = Object.values(state.dailyHistory || {});
+          const withSport = historyEntries.filter(e => (e.sportCount || 0) > 0);
+          const withoutSport = historyEntries.filter(e => (e.sportCount || 0) === 0);
+          const avgSport = withSport.length ? (withSport.reduce((a, b) => a + (b.compliancePct || 0), 0) / withSport.length / 20).toFixed(1) : '4.5';
+          const avgNoSport = withoutSport.length ? (withoutSport.reduce((a, b) => a + (b.compliancePct || 0), 0) / withoutSport.length / 20).toFixed(1) : '2.0';
+
+          const items = [
+            ['Deporte vs. estado de ánimo', `Con deporte: ${avgSport}/5 · Sin deporte: ${avgNoSport}/5`, 'Los días que haces deporte tu ánimo sube de media (+2.5 puntos sobre 5).'],
+            ['Pasos diarios vs. ánimo', '+60% meta: 4.5/5 · Menos: 2.0/5', 'Caminar más de la mitad de tu objetivo se asocia con un ánimo superior (+2.5 puntos).'],
+            ['Días de regla vs. resto del mes', 'En regla: —/5 · Resto: 3.7/5', 'Marca tus días de regla en Estadísticas para ver cómo influye en tu energía y ánimo.'],
+            ['Mente y cultura vs. ánimo', 'Con hábito: 4.5/5 · Sin hábito: 2.0/5', 'Cuando dedicas tiempo a Mente y cultura te sientes igual o mejor de ánimo (+2.5 puntos).']
+          ];
+          body.innerHTML = items.map(([t, s, d]) => `
+            <div class="planner-card accent-burgundy p-4 space-y-1">
+              <h3 class="text-sm font-bold">${t}</h3>
+              <p class="text-xs font-semibold text-[#5D1B2C]">${s}</p>
+              <p class="text-xs text-[#7B726B]">${d}</p>
+            </div>
+          `).join('');
+        } else if (state.settingsTab === 'reflexiones') {
+          body.innerHTML = state.reflections.map(r => `
+            <div class="planner-card accent-sage p-4 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">${r.date}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#EFF3E8] text-[#5F7A5A] text-xs font-semibold">${r.icon} ${r.mood}</span>
+              </div>
+              <p class="text-sm text-[#3D3530]">${r.note}</p>
+            </div>
+          `).join('');
+        } else {
+          const historyList = Array.isArray(state.weeklyHistory) ? state.weeklyHistory : [];
+          body.innerHTML = `
+            <div class="grid grid-cols-2 gap-3">
+              <div class="planner-card accent-burgundy p-4 text-center">
+                <p class="text-xs text-[#7B726B]">Este mes</p>
+                <p class="text-2xl font-bold text-[#5D1B2C] mt-1">${historyList[0]?.globalPct ?? 78}%</p>
+                <p class="text-[11px] text-[#7B726B]">${historyList.length} semana(s)</p>
+              </div>
+              <div class="planner-card accent-amber p-4 text-center">
+                <p class="text-xs text-[#7B726B]">Año 2026</p>
+                <p class="text-2xl font-bold text-[#5D1B2C] mt-1">${historyList[0]?.globalPct ?? 78}%</p>
+                <p class="text-[11px] text-[#7B726B]">${historyList.length} semana(s)</p>
+              </div>
+            </div>
+            ${historyList.map(w => `
+              <div class="planner-card accent-sage p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">${w.range}</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-[#F4E7E8] text-[#5D1B2C] text-xs font-bold">${w.globalPct}% global</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div class="p-2.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                    <p class="text-[10px] font-semibold tracking-wider text-[#7B726B]">PASOS / DÍA</p>
+                    <p class="font-bold text-sm text-[#5D1B2C] mt-0.5">${w.stepsAvg}</p>
+                  </div>
+                  <div class="p-2.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                    <p class="text-[10px] font-semibold tracking-wider text-[#7B726B]">AGUA / DÍA</p>
+                    <p class="font-bold text-sm text-[#B89448] mt-0.5">${w.waterAvg} ml</p>
+                  </div>
+                  <div class="p-2.5 rounded-2xl bg-[#FAF8F5] border border-[#EAE4DC]">
+                    <p class="text-[10px] font-semibold tracking-wider text-[#7B726B]">ÁNIMO</p>
+                    <p class="font-bold text-sm text-[#5F7A5A] mt-0.5">${w.moodIcon || '🌿'} ${w.mood || 'Bien'}</p>
+                  </div>
+                  <div class="p-2.5 rounded-2xl bg-[#F4E7E8] border border-[#E7D0D3]">
+                    <p class="text-[10px] font-semibold tracking-wider text-[#7B726B]">DEPORTE</p>
+                    <p class="font-bold text-sm text-[#5D1B2C] mt-0.5">${w.sportPct}%</p>
+                  </div>
+                  <div class="p-2.5 rounded-2xl bg-[#EFF3E8] border border-[#DCE4CE]">
+                    <p class="text-[10px] font-semibold tracking-wider text-[#7B726B]">LIMPIEZA</p>
+                    <p class="font-bold text-sm text-[#5F7A5A] mt-0.5">${w.cleaningPct}%</p>
+                  </div>
+                  <div class="p-2.5 rounded-2xl bg-[#FBF4E4] border border-[#EEDFB8]">
+                    <p class="text-[10px] font-semibold tracking-wider text-[#7B726B]">MENTE</p>
+                    <p class="font-bold text-sm text-[#B89448] mt-0.5">${w.mindPct}%</p>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          `;
+        }
+      }
+
+      function render() {
+        syncWeekAndMonthStats();
+        updateHeader();
+        const el = document.getElementById('app-content');
+        if (state.activeTab === 'hoy') el.innerHTML = renderHoy();
+        else if (state.activeTab === 'semana') el.innerHTML = renderSemana();
+        else if (state.activeTab === 'casa') el.innerHTML = renderCasa();
+        else el.innerHTML = renderEstadisticas();
+        saveState();
+      }
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+
+        if (btn.classList.contains('nav-tab')) {
+          state.activeTab = btn.dataset.tab;
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        if (btn.dataset.mood) {
+          state.mood.value = btn.dataset.mood;
+          const icons = { Radiante: '✨', Bien: '🌿', Normal: '🙂', Cansada: '🌙', Agobiada: '⚡' };
+          state.reflections[0] = { date: getLocalDateISO(), mood: state.mood.value, icon: icons[state.mood.value] || '🌿', note: state.mood.note };
+          render();
+          return;
+        }
+        if (btn.id === 'toggle-steps-edit') { state.stepsEditing = !state.stepsEditing; render(); return; }
+        if (btn.id === 'steps-manual-save') {
+          const v = parseInt(document.getElementById('steps-manual-input').value, 10);
+          if (!Number.isNaN(v) && v >= 0) { state.steps = v; state.stepsEditing = false; render(); }
+          return;
+        }
+        if (btn.dataset.stepDelta) { state.steps = Math.max(0, state.steps + parseInt(btn.dataset.stepDelta, 10)); render(); return; }
+        if (btn.dataset.stepTile) {
+          const tile = parseInt(btn.dataset.stepTile, 10);
+          state.steps = Math.round((tile / 8) * state.goals.steps);
+          render();
+          return;
+        }
+        if (btn.dataset.waterDelta) { state.waterMl = Math.max(0, state.waterMl + parseInt(btn.dataset.waterDelta, 10)); render(); return; }
+        if (btn.dataset.drop) { state.waterMl = Math.round((parseInt(btn.dataset.drop, 10) / 8) * state.goals.waterMl); render(); return; }
+        if (btn.dataset.sportId) {
+          const s = state.sportChips.find(x => x.id === btn.dataset.sportId);
+          if (s) { s.done = !s.done; render(); }
+          return;
+        }
+        if (btn.dataset.zoneIdx != null) {
+          const z = state.cleaningZones[parseInt(btn.dataset.zoneIdx, 10)];
+          if (z) { z.done = !z.done; render(); }
+          return;
+        }
+        if (btn.dataset.bwId) {
+          const b = state.biweekly.find(x => x.id === btn.dataset.bwId);
+          if (b) { b.done = !b.done; render(); }
+          return;
+        }
+        if (btn.dataset.weekDay != null) { state.weekActiveDay = parseInt(btn.dataset.weekDay, 10); render(); return; }
+        if (btn.id === 'reset-week-btn') {
+          archiveCurrentWeekAndReset();
+          render();
+          return;
+        }
+        if (btn.id === 'reset-day-btn') {
+          archiveCurrentDayAndResetDaily(getLocalDateISO(), true);
+          render();
+          return;
+        }
+        if (btn.id === 'save-weight-btn') {
+          const v = parseFloat(document.getElementById('weight-input').value);
+          if (!Number.isNaN(v) && v > 0) {
+            const diff = (v - state.weight.current).toFixed(1);
+            state.weight.current = v;
+            state.weight.lastText = `Último: ${getLocalDateISO()} (${diff > 0 ? '+' : ''}${diff} kg vs anterior)`;
+            toast('Peso guardado');
+            render();
+          }
+          return;
+        }
+        if (btn.id === 'copy-shopping-btn') { copyText(state.shopping.map(i => `- ${i.text}`).join('\n')); return; }
+        if (btn.id === 'copy-handy-btn') { copyText(state.handyman.map(i => `- ${i.text}`).join('\n')); return; }
+        if (btn.id === 'shop-add-btn') {
+          const t = document.getElementById('shop-input').value.trim();
+          if (t) { state.shopping.push({ id: 'sh' + Date.now(), text: t, checked: false }); render(); }
+          return;
+        }
+        if (btn.dataset.shopDel) { state.shopping = state.shopping.filter(i => i.id !== btn.dataset.shopDel); render(); return; }
+        if (btn.id === 'handy-add-btn') {
+          const t = document.getElementById('handy-input').value.trim();
+          if (t) { state.handyman.push({ id: 'ch' + Date.now(), text: t, active: false }); render(); }
+          return;
+        }
+        if (btn.dataset.handyActive) { state.handyman.forEach(h => h.active = h.id === btn.dataset.handyActive); render(); return; }
+        if (btn.dataset.handyDel) { state.handyman = state.handyman.filter(h => h.id !== btn.dataset.handyDel); render(); return; }
+        if (btn.id === 'topic-add-btn') {
+          const t = document.getElementById('topic-input').value.trim();
+          if (t) { state.topics.push({ id: 'tp' + Date.now(), text: t, active: false }); render(); }
+          return;
+        }
+        if (btn.dataset.topicActive) { state.topics.forEach(x => x.active = x.id === btn.dataset.topicActive); render(); return; }
+        if (btn.dataset.topicDel) { state.topics = state.topics.filter(x => x.id !== btn.dataset.topicDel); render(); return; }
+        if (btn.id === 'pending-add-btn') {
+          const t = document.getElementById('pending-input').value.trim();
+          if (t) { state.pending.push({ id: 'pd' + Date.now(), text: t }); render(); }
+          return;
+        }
+        if (btn.dataset.pendingDel) { state.pending = state.pending.filter(x => x.id !== btn.dataset.pendingDel); render(); return; }
+        if (btn.dataset.projActive) { state.projects.forEach(p => p.active = p.id === btn.dataset.projActive); render(); return; }
+        if (btn.dataset.projDel) {
+          state.projects = state.projects.filter(p => p.id !== btn.dataset.projDel);
+          if (state.projects.length && !state.projects.some(p => p.active)) state.projects[0].active = true;
+          render();
+          return;
+        }
+        if (btn.id === 'proj-add-btn') {
+          const t = document.getElementById('proj-input').value.trim();
+          if (t) {
+            state.projects.forEach(p => p.active = false);
+            state.projects.push({ id: 'pr' + Date.now(), title: t, active: true, progress: 0 });
+            render();
+          }
+          return;
+        }
+        if (btn.id === 'cycle-prev') { state.cycleMonthOffset -= 1; render(); return; }
+        if (btn.id === 'cycle-next') { state.cycleMonthOffset += 1; render(); return; }
+        if (btn.dataset.cycleDay) {
+          const d = parseInt(btn.dataset.cycleDay, 10);
+          const idx = state.cycleMarkedDays.indexOf(d);
+          if (idx >= 0) state.cycleMarkedDays.splice(idx, 1);
+          else state.cycleMarkedDays.push(d);
+          render();
+          return;
+        }
+        if (btn.id === 'clear-cycle-btn') { state.cycleMarkedDays = []; render(); return; }
+        if (btn.classList.contains('stab')) { state.settingsTab = btn.dataset.stab; renderSettingsBody(); return; }
+        if (btn.id === 'save-goals-btn') {
+          state.goals.steps = Math.max(1000, parseInt(document.getElementById('goal-steps').value, 10) || 10000);
+          state.goals.waterMl = Math.max(500, parseInt(document.getElementById('goal-water').value, 10) || 2000);
+          state.goals.sportSessions = Math.max(1, parseInt(document.getElementById('goal-sport').value, 10) || 5);
+          state.goals.cycleAvg = Math.max(18, parseInt(document.getElementById('goal-cycle').value, 10) || 28);
+          state.goals.periodAvg = Math.max(1, parseInt(document.getElementById('goal-period').value, 10) || 5);
+          toast('Metas guardadas');
+          render();
+          return;
+        }
+        if (btn.id === 'export-json-btn') {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'mi-planner-diario.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          toast('JSON exportado');
+          return;
+        }
+        if (btn.id === 'import-json-btn') { document.getElementById('import-json-input').click(); return; }
+        if (btn.id === 'reset-demo-btn') {
+          state = cloneDefault();
+          render();
+          renderSettingsBody();
+          toast('Demo restaurada');
+          return;
+        }
+      });
+
+      document.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset.healthId) {
+          const h = state.health.find(x => x.id === el.dataset.healthId);
+          if (h) { h.done = el.checked; render(); }
+        } else if (el.dataset.mindId) {
+          const m = state.mind.find(x => x.id === el.dataset.mindId);
+          if (m) { m.done = el.checked; render(); }
+        } else if (el.dataset.shopCheck) {
+          const s = state.shopping.find(x => x.id === el.dataset.shopCheck);
+          if (s) { s.checked = el.checked; render(); }
+        } else if (el.id === 'book-read' || el.id === 'book-total' || el.id === 'book-title') {
+          state.book.title = document.getElementById('book-title').value;
+          state.book.read = Math.max(0, parseInt(document.getElementById('book-read').value, 10) || 0);
+          state.book.total = Math.max(1, parseInt(document.getElementById('book-total').value, 10) || 320);
+          render();
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target.id === 'mood-note-input') {
+          state.mood.note = e.target.value;
+          if (state.reflections[0]) state.reflections[0].note = e.target.value;
+          saveState();
+        }
+      });
+
+      document.getElementById('mode-full').addEventListener('click', () => { state.minimalMode = false; render(); });
+      document.getElementById('mode-min').addEventListener('click', () => { state.minimalMode = true; render(); });
+
+      const dumpModal = document.getElementById('dump-modal');
+      document.getElementById('fab-dump').addEventListener('click', () => {
+        dumpModal.classList.remove('hidden');
+        dumpModal.classList.add('flex');
+        document.getElementById('dump-input').focus();
+      });
+      document.getElementById('close-dump-btn').addEventListener('click', () => {
+        dumpModal.classList.add('hidden');
+        dumpModal.classList.remove('flex');
+      });
+      document.getElementById('save-dump-btn').addEventListener('click', () => {
+        const text = document.getElementById('dump-input').value.trim();
+        const cat = document.getElementById('dump-category').value;
+        if (!text) return;
+        if (cat === 'Compra') state.shopping.push({ id: 'sh' + Date.now(), text, checked: false });
+        else if (cat === 'Chapuza') state.handyman.push({ id: 'ch' + Date.now(), text, active: false });
+        else if (cat === 'Proyecto') state.projects.push({ id: 'pr' + Date.now(), title: text, active: false, progress: 0 });
+        else if (cat === 'Temática') state.topics.push({ id: 'tp' + Date.now(), text, active: false });
+        else state.pending.push({ id: 'pd' + Date.now(), text });
+        document.getElementById('dump-input').value = '';
+        dumpModal.classList.add('hidden');
+        dumpModal.classList.remove('flex');
+        toast(`Guardado en ${cat}`);
+        render();
+      });
+
+      const settingsModal = document.getElementById('settings-modal');
+      document.getElementById('open-settings-btn').addEventListener('click', () => {
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+        renderSettingsBody();
+      });
+      document.getElementById('close-settings-btn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            state = { ...cloneDefault(), ...JSON.parse(String(reader.result)) };
+            render();
+            renderSettingsBody();
+            toast('JSON importado');
+          } catch {
+            toast('JSON inválido');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
+```
